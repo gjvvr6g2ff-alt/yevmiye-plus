@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Yevmiye Plus</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f4f4f4;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+    }
+    .box {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+    }
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 16px;
+    }
+    button {
+      background: #007aff;
+      color: white;
+      border: none;
+      border-radius: 8px;
+    }
+    .danger {
+      background: #ff3b30;
+    }
+    .info {
+      text-align: center;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>💼 Yevmiye Plus</h1>
+
+<p id="trialInfo" class="info"></p>
+
+<div class="box">
+  <h3>Günlük Kazanç</h3>
+  <input type="number" id="amount" placeholder="Bugünkü kazanç (₺)">
+  <button onclick="addIncome()">Kaydet</button>
+</div>
+
+<div class="box">
+  <h3>Toplam</h3>
+  <p id="total">0 ₺</p>
+  <button onclick="showReport()">Aylık Rapor (Pro)</button>
+</div>
+
+<div class="box">
+  <button onclick="buyPro()">⭐ Pro’ya Geç</button>
+  <button class="danger" onclick="resetAll()">Tüm Verileri Sil</button>
+</div>
+
+<script>
+/* ===== PRO + DENEME SİSTEMİ ===== */
+const TRIAL_DAYS = 7;
+
+let firstOpen = localStorage.getItem("firstOpen");
+let isPro = localStorage.getItem("isPro") === "true";
+
+if (!firstOpen) {
+  firstOpen = new Date().toISOString();
+  localStorage.setItem("firstOpen", firstOpen);
+}
+
+function trialRemainingDays() {
+  const start = new Date(firstOpen);
+  const now = new Date();
+  const diff = Math.floor((now - start) / (1000 * 60 * 60 * 24));
+  return Math.max(TRIAL_DAYS - diff, 0);
+}
+
+function canUsePro() {
+  return isPro || trialRemainingDays() > 0;
+}
+
+function updateTrialInfo() {
+  const info = document.getElementById("trialInfo");
+  if (isPro) {
+    info.innerText = "🌟 Pro sürüm aktif";
+  } else {
+    const days = trialRemainingDays();
+    info.innerText = days > 0
+      ? `⏳ Pro deneme: ${days} gün kaldı`
+      : "❌ Deneme süresi doldu";
+  }
+}
+
+/* ===== YEVMİYE KAYIT ===== */
+let incomes = JSON.parse(localStorage.getItem("incomes") || "[]");
+
+function addIncome() {
+  const amount = Number(document.getElementById("amount").value);
+  if (!amount) return alert("Tutar gir");
+
+  incomes.push({
+    amount,
+    date: new Date().toISOString()
+  });
+
+  localStorage.setItem("incomes", JSON.stringify(incomes));
+  document.getElementById("amount").value = "";
+  updateTotal();
+}
+
+function updateTotal() {
+  const total = incomes.reduce((sum, i) => sum + i.amount, 0);
+  document.getElementById("total").innerText = total + " ₺";
+}
+
+/* ===== PRO RAPOR ===== */
+function showReport() {
+  if (!canUsePro()) {
+    alert("Deneme süresi bitti. Pro’ya geçmelisin.");
+    return;
+  }
+
+  let report = "📊 Aylık Kayıtlar:\n\n";
+  incomes.forEach(i => {
+    report += `${new Date(i.date).toLocaleDateString()} → ${i.amount} ₺\n`;
+  });
+  alert(report);
+}
+
+/* ===== PRO SATIN ALMA (ŞİMDİLİK) ===== */
+function buyPro() {
+  isPro = true;
+  localStorage.setItem("isPro", "true");
+  alert("🎉 Pro aktif edildi");
+  updateTrialInfo();
+}
+
+/* ===== RESET ===== */
+function resetAll() {
+  if (confirm("Tüm veriler silinsin mi?")) {
+    localStorage.clear();
+    location.reload();
+  }
+}
+
+updateTotal();
+updateTrialInfo();
+</script>
+
+</body>
+</html>
